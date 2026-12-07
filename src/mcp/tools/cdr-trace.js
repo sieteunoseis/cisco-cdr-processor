@@ -11,7 +11,7 @@ module.exports = {
       .string()
       .optional()
       .describe(
-        "Optional globalcallid_callmanagerid to narrow results to a specific CUCM node",
+        "globalcallid_callmanagerid of the call (from cdr_search results). Pass it whenever known: callid values repeat across CUCM nodes, so without it legs of unrelated calls can be returned",
       ),
   }),
   async handler(params, pool) {

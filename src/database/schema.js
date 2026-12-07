@@ -110,6 +110,20 @@ async function initSchema(pool) {
     "utf8",
   );
   await pool.query(npanxxCarrierSql);
+
+  // CREATE INDEX CONCURRENTLY can't run in the implicit transaction of a
+  // multi-statement query, so run each statement separately.
+  const callidIndexSql = fs.readFileSync(
+    path.join(SQL_DIR, "Migration014_callid_index.sql"),
+    "utf8",
+  );
+  for (const stmt of callidIndexSql
+    .replace(/--.*$/gm, "")
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    await pool.query(stmt);
+  }
   console.log("Migrations applied.");
 }
 
