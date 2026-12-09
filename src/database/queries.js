@@ -8,6 +8,18 @@ const fs = require("fs");
 const NORMAL_CAUSES = [0, 16, 17, 18, 19, 262144, 393216];
 const FAILED_CALL_SQL = `COALESCE(NULLIF(destcause_value, 0), origcause_value, 0) NOT IN (${NORMAL_CAUSES.join(", ")})`;
 
+// Helper: parse a cause filter ("41", "41,21", "41, 21") into an int array.
+// Non-numeric entries are dropped; duplicates removed.
+function parseCauseList(cause) {
+  if (cause === undefined || cause === null || cause === "") return [];
+  const ids = String(cause)
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => /^\d+$/.test(s))
+    .map((s) => parseInt(s, 10));
+  return [...new Set(ids)];
+}
+
 // Helper: parse "30m", "2h", "1d", "7d" to Postgres interval string
 function parseTimeRange(last) {
   const match = (last || "24h").match(/^(\d+)([mhdw])$/);
@@ -91,11 +103,12 @@ async function searchCdr(pool, params) {
     values.push(`%${device}%`);
     idx++;
   }
-  if (cause) {
+  const causes = parseCauseList(cause);
+  if (causes.length > 0) {
     conditions.push(
-      `(c.origcause_value = $${idx} OR c.destcause_value = $${idx})`,
+      `(c.origcause_value = ANY($${idx}::int[]) OR c.destcause_value = ANY($${idx}::int[]))`,
     );
-    values.push(parseInt(cause, 10));
+    values.push(causes);
     idx++;
   }
   if (labelIds) {
@@ -618,6 +631,7 @@ async function callCountsForNumbers(pool, numbers) {
 }
 
 module.exports = {
+  parseCauseList,
   searchCdr,
   traceCdr,
   qualityCdr,

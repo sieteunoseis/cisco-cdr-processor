@@ -22,7 +22,7 @@ module.exports = {
       .string()
       .optional()
       .describe(
-        'Cause code value to filter on (e.g. "16" for normal clearance)',
+        'Cause code value(s) to filter on, comma-separated for several (e.g. "16" for normal clearance, "41,21")',
       ),
     last: z
       .string()
